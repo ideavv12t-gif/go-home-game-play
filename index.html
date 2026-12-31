@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>出門回家小遊戲</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+/* 版面：主畫面選情境；遊戲畫面左弟弟｜中番茄鐘｜右哥哥（iPad 橫放）。單一明亮像素風格，不跟隨深色模式。 */
+:root {
+  color-scheme: light;
+  --ink: #3a2f3f;          /* 像素外框與文字 */
+  --ink-soft: #7b6f80;     /* 次要文字 */
+  --paper: #fbf3e4;        /* 紙張底色 */
+  --white: #fffdf8;
+  --sky: #bfe3f0;          /* 出門：早晨天空 */
+  --grass: #8ccf7e;
+  --grass-d: #5fae5c;
+  --wall: #f6d9bb;         /* 回家：室內牆面 */
+  --floor: #d9a06b;
+  --floor-d: #b97f4d;
+  --didi: #ffeaa6;         /* 弟弟面板（黃短褲） */
+  --gege: #ffd3cc;         /* 哥哥面板（紅上衣） */
+  --tomato: #e9584e;
+  --tomato-d: #b83d36;
+  --disc: #f1e4cf;
+  --ok: #7cc97a;
+  --ok-d: #4f9e4f;
+  --gold: #f5c23c;
+  --u: clamp(3px, min(0.55vw, 0.95vh), 9px);   /* 一格像素的大小 */
+  --font-zh: "PingFang TC", "Heiti TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-pixel: "Press Start 2P", "Courier New", monospace;   /* 像素數字字型：4 等數字清楚好認 */
+}
+html, body { height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-zh);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+button:focus-visible { outline: 4px dashed var(--tomato-d); outline-offset: 4px; }
+
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px;
+}
+.screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+/* 像素畫布：每格依 --u 放大 */
+.px {
+  display: block;
+  width: calc(var(--u) * var(--w) * var(--s, 1));
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* 共用的厚框按鈕 */
+.chunky {
+  background: var(--white);
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 var(--ink);
+  transition: transform .06s, box-shadow .06s;
+}
+.chunky:active, .chunky.pressing { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+
+/* ---------- 主畫面 ---------- */
+#home {
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 22px;
+  border: 4px solid var(--ink);
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 70px), var(--grass) calc(100% - 70px), var(--grass) calc(100% - 58px), var(--grass-d) calc(100% - 58px)),
+    var(--sky);
+  padding: 24px 16px 18px;
+  position: relative;
+  overflow: hidden;
+}
+.cloud { position: absolute; background: var(--white); height: 18px; opacity: .9; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: var(--white); }
+.cloud::before { width: 50%; height: 14px; left: 18%; top: -12px; }
+.cloud::after { width: 30%; height: 10px; left: 52%; top: -8px; }
+.c1 { width: 120px; top: 54px; left: 6%; }
+.c2 { width: 90px; top: 110px; right: 8%; }
+.c3 { width: 70px; top: 30px; right: 30%; }
+
+.logo {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 76px);
+  font-weight: 900;
+  letter-spacing: .08em;
+  color: var(--white);
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 5px 5px 0 var(--ink);
+  position: relative;
+}
+.logo-sub { margin: -6px 0 0; font-size: clamp(16px, 2vw, 22px); font-weight: 800; position: relative; }
+.choices { display: flex; gap: clamp(16px, 4vw, 48px); flex-wrap: wrap; justify-content: center; position: relative; }
+.choice {
+  width: clamp(220px, 30vw, 340px);
+  padding: 18px 16px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.choice.out { background: #fff6d6; }
+.choice.back { background: #ffe2d2; }
+.choice .big { font-size: clamp(34px, 4.6vw, 52px); font-weight: 900; letter-spacing: .12em; line-height: 1; }
+.choice .hint { font-size: 15px; font-weight: 700; color: var(--ink-soft); }
+.home-kids { display: flex; gap: clamp(24px, 6vw, 80px); align-items: flex-end; position: relative; }
+.home-kid { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 900; font-size: 18px; }
+.home-kid .px { animation: bob 1.4s steps(2) infinite; }
+.home-kid:nth-child(2) .px { animation-delay: .7s; }
+.settings-open {
+  position: relative;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 18px;
+  font-size: 17px; font-weight: 800;
+}
+.settings-open .t { font-family: var(--font-pixel); font-size: 14px; }
+
+/* ---------- 遊戲畫面 ---------- */
+#play { gap: 10px; }
+#play.scen-out { --stage-sky: var(--sky); --stage-ground: var(--grass); --stage-ground-d: var(--grass-d); }
+#play.scen-back { --stage-sky: var(--wall); --stage-ground: var(--floor); --stage-ground-d: var(--floor-d); }
+.topbar { display: flex; align-items: center; gap: 12px; }
+.home-btn { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-weight: 800; font-size: 16px; }
+.scen-title { flex: 1; text-align: center; margin: 0; font-size: clamp(22px, 2.8vw, 32px); font-weight: 900; letter-spacing: .1em; }
+.topbar .spacer { width: 120px; }
+
+.arena {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(150px, 19vw, 240px) minmax(0, 1fr);
+  gap: 14px;
+}
+.kid {
+  min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--ink);
+  overflow: hidden;
+  background: var(--kid-bg);
+}
+.kid.didi { --kid-bg: var(--didi); }
+.kid.gege { --kid-bg: var(--gege); }
+.kid-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; }
+.kid-name { font-size: clamp(20px, 2.4vw, 28px); font-weight: 900; letter-spacing: .12em; }
+.pips { display: flex; gap: 6px; }
+.pip { width: 16px; height: 16px; border: 3px solid var(--ink); background: var(--white); }
+.pip.on { background: var(--ok); }
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: calc(var(--u) * 30);
+  margin: 0 10px;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 22px), var(--stage-ground) calc(100% - 22px), var(--stage-ground) calc(100% - 12px), var(--stage-ground-d) calc(100% - 12px)),
+    var(--stage-sky);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: calc(var(--u) * 2);
+  padding: 0 8px 16px;
+  overflow: hidden;
+}
+.kid.gege .stage { flex-direction: row-reverse; }
+/* 舞台空間不夠時，角色和禮物一起縮小，避免互相重疊或被切掉 */
+@supports (width: 1cqw) {
+  .stage { container-type: size; }
+  .stage > .hero, .stage > .slot { --u: min(clamp(3px, min(0.55vw, 0.95vh), 9px), 1.38cqw, 2.4cqh); }
+}
+.hero.has-handheld { margin-right: calc(var(--u) * 8); }
+.hero { position: relative; }
+.hero > .px { animation: bob 1.4s steps(2) infinite; }
+.hero .pose-cheer { display: none; }
+.hero.cheer .pose-cheer { display: block; }
+.hero.cheer .pose-normal { display: none; }
+.hero.cheer { animation: hop .55s steps(3) 2; }
+.handheld { position: absolute; right: calc(var(--u) * -7); bottom: calc(var(--u) * 2); z-index: 3; }
+.hero.cheer .handheld { bottom: calc(var(--u) * 8); }
+.bubble {
+  position: absolute; left: 50%; top: calc(var(--u) * -9);
+  transform: translateX(-50%);
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 900;
+  white-space: nowrap;
+  animation: pop .25s steps(3);
+}
+.slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.slot .gift-art { position: relative; display: flex; align-items: flex-end; }
+.slot.drop { animation: drop .7s cubic-bezier(.3,1.6,.6,1); }
+.cap {
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  padding: 1px 8px;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cap.bigcap { background: var(--gold); }
+.cap small { display: block; font-size: 11px; line-height: 1.2; color: var(--ink-soft); text-align: center; }
+.cap.bigcap small { color: var(--ink); }
+.cap { text-align: center; line-height: 1.25; }
+/* 媽媽摸頭：媽媽站在孩子旁邊，手放在孩子頭上；舞台預留媽媽的位置 */
+.hero.mom-right { margin-right: calc(var(--u) * 21); }
+.hero.mom-left { margin-left: calc(var(--u) * 21); }
+@supports (width: 1cqw) {
+  .stage.has-mom > .hero, .stage.has-mom > .slot { --u: min(clamp(3px, min(0.55vw, 0.95vh), 9px), 1.3cqw, 2.05cqh); }
+}
+.momwrap { position: absolute; bottom: 0; z-index: 2; animation: momin .6s steps(4); }
+.mom-right .momwrap { left: calc(100% - var(--u) * 14.8); }
+.mom-left .momwrap { right: calc(100% - var(--u) * 14.8); }
+.mom-left .momflip { transform: scaleX(-1); }
+.mom-left .momwrap .cap { left: 38%; }
+.momflip { position: relative; }
+.momflip .pat-a { animation: patA .7s step-end infinite; }
+.momflip .pat-b { position: absolute; left: 0; bottom: 0; animation: patB .7s step-end infinite; }
+.momwrap .cap { position: absolute; left: 62%; bottom: calc(var(--u) * 1); transform: translateX(-50%); }
+.bigheart { position: absolute; left: calc(var(--u) * -6); top: calc(var(--u) * -9); animation: beat .8s steps(2) infinite; }
+.hearts { position: absolute; left: calc(var(--u) * 10); top: calc(var(--u) * -4); width: 0; }
+.hearts .px { position: absolute; animation: float 2.2s steps(8) infinite; }
+.hearts .px:nth-child(2) { left: calc(var(--u) * 6); animation-delay: 1.1s; }
+@keyframes patA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes patB { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes momin { 0% { opacity: 0; transform: translateY(calc(var(--u) * 4)); } 100% { opacity: 1; transform: translateY(0); } }
+.nuts { display: flex; align-items: flex-end; gap: calc(var(--u) * .5); padding: 0 calc(var(--u)); }
+.dish { margin-top: calc(var(--u) * -1.5); }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 10px 16px; }
+.step {
+  position: relative;
+  min-width: 0;
+  min-height: clamp(96px, 21vh, 168px);
+  padding: 22px 6px 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  font-size: clamp(15px, 1.65vw, 21px);
+  font-weight: 900;
+  line-height: 1.2;
+}
+.step .num {
+  position: absolute; top: 4px; left: 8px;
+  font-family: var(--font-pixel); font-weight: 400; font-size: 14px;
+}
+.step .icons { display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--u) * .8); max-width: 100%; padding: 0 4px; box-sizing: border-box; }
+/* 按鈕變窄時圖示跟著縮小，不會被按鈕邊框切掉 */
+.step .icons .px { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.step .sub { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: -4px; }
+.step.done { background: #dff3d6; }
+.step.done .icons { opacity: .55; }
+.step .check { display: none; position: absolute; right: 6px; top: 6px; }
+.step.done .check { display: block; animation: pop .3s steps(3); }
+.step.done:active { transform: none; box-shadow: 0 5px 0 var(--ink); }
+
+/* 中間番茄鐘 */
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+.tomato { position: relative; width: 100%; max-width: 220px; aspect-ratio: 1; margin-top: 18px; }
+.tomato .disc {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 5px solid var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+  background:
+    repeating-conic-gradient(from -1.5deg, var(--ink) 0 3deg, transparent 3deg 30deg),
+    conic-gradient(var(--tomato) calc(var(--p, 1) * 360deg), var(--disc) 0);
+}
+.tomato .disc::after {
+  content: ""; position: absolute; inset: 9%;
+  border-radius: 50%;
+  background: conic-gradient(var(--tomato) calc(var(--p, 1) * 360deg), var(--disc) 0);
+}
+.tomato .disc::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px;
+  transform: translate(-50%, -50%);
+  background: var(--ink); border-radius: 3px; z-index: 1;
+}
+.tomato .leaf { position: absolute; left: 50%; top: calc(var(--u) * -3.4); transform: translateX(-50%); z-index: 2; }
+.tomato.over .disc::after { background: var(--disc); }
+.clock { display: flex; justify-content: center; width: 100%; max-width: 100%; min-height: calc(var(--u) * 9); }
+.clock .px { --s: 1.15; max-width: 80%; }   /* 左右各留約一成空白，不貼邊 */
+.status {
+  font-size: clamp(16px, 1.7vw, 20px); font-weight: 900;
+  background: var(--white); border: 3px solid var(--ink); border-radius: 10px; padding: 4px 12px;
+  text-align: center;
+}
+.status.over { background: var(--disc); }
+.status.win { background: var(--gold); }
+.rule { font-size: 13px; font-weight: 700; color: var(--ink-soft); text-align: center; line-height: 1.5; }
+
+/* 設定 */
+.overlay {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(58, 47, 63, .55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.sheet {
+  width: min(460px, 100%);
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 8px 0 var(--ink);
+  padding: 22px 20px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.sheet h2 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: .1em; }
+.sheet p { margin: -8px 0 0; font-size: 14px; color: var(--ink-soft); font-weight: 700; text-align: center; }
+.sec-read { font-size: 34px; font-weight: 900; }
+.sec-read b { font-family: var(--font-pixel); font-weight: 400; font-size: 34px; }
+.adjust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+.adjust button { padding: 12px 4px; font-weight: 900; font-size: 17px; }
+.done-btn { width: 100%; padding: 12px; font-size: 20px; font-weight: 900; background: var(--ok) !important; }
+
+/* 彩紙 */
+.confetti { position: absolute; top: -12px; width: 10px; height: 10px; z-index: 5; animation: fall 2.4s linear forwards; pointer-events: none; }
+.spark { position: absolute; z-index: 4; pointer-events: none; animation: spark .7s steps(4) forwards; }
+
+@keyframes bob { 0% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -1)); } }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -6)); } }
+@keyframes pop { 0% { transform: translateX(var(--tx, 0)) scale(.3); } 100% { transform: translateX(var(--tx, 0)) scale(1); } }
+.bubble { --tx: -50%; }
+@keyframes drop { 0% { transform: translateY(-160%) scale(.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(0) scale(1); } }
+@keyframes float { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(calc(var(--u) * -10)); opacity: 0; } }
+@keyframes fall { to { transform: translateY(520px) rotate(540deg); opacity: .2; } }
+@keyframes spark { 0% { transform: scale(.4); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
+
+@media (max-width: 760px) {
+  .arena { grid-template-columns: minmax(0, 1fr); }
+  .center { order: -1; flex-direction: row; flex-wrap: wrap; }
+  .tomato { max-width: 130px; margin-top: 10px; }
+  .topbar .spacer { display: none; }
+  .home-btn .lbl { display: none; }
+  .rule { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+</style>
+
+<div class="app">
+  <!-- 主畫面 -->
+  <section id="home" class="screen" aria-label="主畫面">
+    <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px;position:relative">
+      <h1 class="logo">出門回家</h1>
+      <p class="logo-sub">今天要做哪一個？</p>
+    </div>
+    <div class="choices">
+      <button id="go-out" class="choice out chunky" type="button">
+        <span id="icon-out"></span>
+        <span class="big">出門</span>
+        <span class="hint">尿布／內褲・外套・襪子鞋子</span>
+      </button>
+      <button id="go-back" class="choice back chunky" type="button">
+        <span id="icon-back"></span>
+        <span class="big">回家</span>
+        <span class="hint">脫襪子・洗洗手・收書包</span>
+      </button>
+    </div>
+    <div class="home-kids">
+      <div class="home-kid" id="home-didi"><span>弟弟</span></div>
+      <div class="home-kid" id="home-gege"><span>哥哥</span></div>
+    </div>
+    <button id="open-settings" class="settings-open chunky" type="button">
+      <span id="icon-gear"></span>設定倒數<span class="t" id="setting-read">5:00</span>
+    </button>
+  </section>
+
+  <!-- 遊戲畫面 -->
+  <section id="play" class="screen" aria-label="遊戲畫面" hidden>
+    <div class="topbar">
+      <button id="back-home" class="home-btn chunky" type="button"><span id="icon-house"></span><span class="lbl">主畫面</span></button>
+      <h2 class="scen-title" id="scen-title">出門三步驟</h2>
+      <span class="spacer"></span>
+    </div>
+    <div class="arena">
+      <div class="kid didi" id="kid-didi"></div>
+      <div class="center">
+        <div class="tomato" id="tomato">
+          <div class="disc"></div>
+          <span class="leaf" id="leaf"></span>
+        </div>
+        <div class="clock" id="clock">5:00</div>
+        <div class="status" id="status">倒數中</div>
+        <div class="rule">做完兩步 ➜ 小禮物<br>三步都做完 ➜ 彩帶<br>時間內做完 ➜ 大禮物</div>
+      </div>
+      <div class="kid gege" id="kid-gege"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 設定 -->
+<div class="overlay" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="sheet">
+    <h2 id="settings-title">倒數時間</h2>
+    <p>進入出門或回家時，番茄鐘會從這個時間開始倒數。</p>
+    <div class="sec-read" id="sec-read"><b>5</b> 分 <b>00</b> 秒</div>
+    <div class="adjust">
+      <button class="chunky" type="button" id="adj-m60">－1 分</button>
+      <button class="chunky" type="button" id="adj-m10">－10 秒</button>
+      <button class="chunky" type="button" id="adj-p10">＋10 秒</button>
+      <button class="chunky" type="button" id="adj-p60">＋1 分</button>
+    </div>
+    <button class="done-btn chunky" type="button" id="close-settings">完成</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ========== 像素圖：每個角色、道具都是獨立圖層，可單獨修改 ========== */
+  var INK = "#3a2f3f";
+  var CELL = 10; // 畫布內每格實際像素，讓縮放後依然銳利
+  var PAL = {
+    K: INK, E: "#1f1a24", W: "#fffdf8", w: "#dcdde6", g: "#a7abbd",
+    H: "#6b3f22", S: "#f4c9a0", P: "#f4a0a8", m: "#b8505c",
+    Y: "#f2c94c", R: "#d9363e", r: "#a8262d", N: "#34406b",
+    B: "#3a6fd8", C: "#8fd3ef", G: "#a9adb8", D: "#1d2340",
+    T: "#2bb5a0", t: "#8fe3d6", M: "#8a8f99", O: "#e8774a",
+    Q: "#f2a5bf", L: "#9cc6ea", A: "#4caf50"
+  };
+
+  function L(x, y, rows) { return { x: x, y: y, rows: rows }; }
+
+  function compose(name, w, h, layers) {
+    var g = [], y, x;
+    for (y = 0; y < h; y++) { g.push(new Array(w).fill(".")); }
+    layers.forEach(function (l) {
+      l.rows.forEach(function (row, j) {
+        for (var i = 0; i < row.length; i++) {
+          var c = row[i];
+          if (c === ".") continue;
+          var yy = l.y + j, xx = l.x + i;
+          if (yy < 0 || yy >= h || xx < 0 || xx >= w) { console.error("像素圖超出範圍：" + name, xx, yy); continue; }
+          g[yy][xx] = c;
+        }
+      });
+    });
+    return g;
+  }
+
+  function checkRows(name, rows) {
+    var w = rows[0].length;
+    rows.forEach(function (r, i) { if (r.length !== w) console.error("像素圖寬度不一致：" + name + " 第 " + i + " 列（" + r.length + "≠" + w + "）"); });
+    return w;
+  }
+
+  function toCanvas(grid, pal, noOutline) {
+    var h = grid.length, w = grid[0].length;
+    var c = document.createElement("canvas");
+    c.width = (w + 2) * CELL; c.height = (h + 2) * CELL;
+    var ctx = c.getContext("2d");
+    var x, y, k, dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    ctx.fillStyle = INK;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (noOutline || grid[y][x] === ".") continue;
+      for (k = 0; k < 4; k++) {
+        var nx = x + dirs[k][0], ny = y + dirs[k][1];
+        if (ny < 0 || ny >= h || nx < 0 || nx >= w || grid[ny][nx] === ".") ctx.fillRect((nx + 1) * CELL, (ny + 1) * CELL, CELL, CELL);
+      }
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var ch = grid[y][x];
+      if (ch === ".") continue;
+      var col = (pal && pal[ch]) || PAL[ch];
+      if (!col) { console.error("沒有定義的顏色代號：" + ch); continue; }
+      ctx.fillStyle = col;
+      ctx.fillRect((x + 1) * CELL, (y + 1) * CELL, CELL, CELL);
+    }
+    c.className = "px";
+    c.style.setProperty("--w", w + 2);
+    c.setAttribute("aria-hidden", "true");
+    return c;
+  }
+
+  function sprite(name, rows, pal, scale, layers) {
+    var w = checkRows(name, rows);
+    var c = toCanvas(compose(name, w, rows.length, [L(0, 0, rows)].concat(layers || [])), pal);
+    if (scale) c.style.setProperty("--s", scale);
+    return c;
+  }
+
+  /* --- 弟弟：碗公頭、粉紅臉頰、白上衣、黃短褲 --- */
+  var DIDI = [
+    "....HHHHHHHH....",
+    "...HHHHHHHHHH...",
+    "..HHHHHHHHHHHH..",
+    "..HHHHHHHHHHHH..",
+    "..HHHHHHHHHHHH..",
+    "..HSSSSSSSSSSH..",
+    "..SSESSSSSSESS..",
+    "..SSESSSSSSESS..",
+    "..PPSSSSSSSSPP..",
+    "..SSSSSSSSSSSS..",
+    "...SSSSSSSSSS...",
+    "..WWWWWWWWWWWW..",
+    "..WWWWWWWWWWWW..",
+    "..WWWWWWWWWWWW..",
+    "...WWWWWWWWWW...",
+    "...YYYYYYYYYY...",
+    "...YYYYYYYYYY...",
+    "...SSS....SSS...",
+    "...SSS....SSS...",
+    "..WWWW....WWWW.."
+  ];
+  var DIDI_ARMS_DOWN = L(1, 11, ["W............W", "W............W", "S............S", "S............S"]);
+  var DIDI_ARMS_UP = L(0, 3, [
+    "SS............SS", "SS............SS", "SS............SS", "SS............SS",
+    "SS............SS", "SS............SS", "SS............SS", ".WW..........WW."
+  ]);
+  var DIDI_SMILE = L(7, 9, ["mm"]);
+  var DIDI_CHEER = L(6, 9, ["mmmm", ".mm."]);
+
+  /* --- 哥哥：翹髮、紅上衣、深藍短褲、紅底白鞋 --- */
+  var GEGE = [
+    ".......HH.......",
+    "......HHH.......",
+    "...HHHHHHHHHH...",
+    "..HHHHHHHHHHHH..",
+    "..HHHHHHHHHHHH..",
+    "..HHSHHSSHHSHH..",
+    "..HSSSSSSSSSSH..",
+    "..SSSESSSSESSS..",
+    "..SSSESSSSESSS..",
+    "..SSSSSSSSSSSS..",
+    "...SSSSSSSSSS...",
+    "....SSSSSSSS....",
+    "...RRRrrrrRRR...",
+    "...RRRRRRRRRR...",
+    "...RRRRRRRRRR...",
+    "...RRRRRRRRRR...",
+    "...NNNNNNNNNN...",
+    "...NNNN..NNNN...",
+    "....SS....SS....",
+    "....SS....SS....",
+    "...WWWW..WWWW...",
+    "...rrrr..rrrr..."
+  ];
+  var GEGE_ARMS_DOWN = L(2, 12, ["R..........R", "R..........R", "S..........S", "S..........S"]);
+  var GEGE_ARMS_UP = L(0, 3, [
+    "SS............SS", "SS............SS", "SS............SS", "SS............SS",
+    "SS............SS", "SS............SS", "SS............SS",
+    ".RR..........RR.", "..R..........R..", "..R..........R.."
+  ]);
+  var GEGE_SMILE = L(7, 10, ["mm"]);
+  var GEGE_CHEER = L(6, 10, ["mmmm", ".mm."]);
+
+  /* --- 媽媽：棕色長髮、粉紅上衣、淺藍褲；左手伸出去摸頭（兩格動畫：手抬起／手放下） --- */
+  var MOM = [
+    "..........HHHHHH....",
+    ".........HHHHHHHH...",
+    "........HHHHHHHHHH..",
+    "........HHHHHHHHHH..",
+    "........HHSSSSSSHH..",
+    "........HSESSSSESH..",
+    "........HSSSSSSSSH..",
+    "........HPSSmmSSPH..",
+    "........HHSSSSSSHH..",
+    "........HH.SSSS.HH..",
+    "........HQQQQQQQQH..",
+    "........QQQQQQQQQQ..",
+    "........QQQQQQQQQQ..",
+    "........QQQQQQQQQQ..",
+    "........LLLLLLLLLL..",
+    "........LLLLLLLLLL..",
+    "........LLLL..LLLL..",
+    "........LLLL..LLLL..",
+    "........LLLL..LLLL..",
+    "........WWWW..WWWW.."
+  ];
+  var MOM_PAL = { H: "#6e4128", m: "#e0707e", P: "#f4a0a8" };
+  var MOM_ARM_RIGHT = L(18, 10, ["Q", "Q", "S", "S"]);
+  // 手臂往上舉、橫過孩子頭頂，手掌放在頭上（不遮住孩子的臉）
+  var MOM_PAT_UP = L(0, 3, ["SSSSSSS.", "SSSSSSSS", "......SS", "......SS", "......SS", "......QQ", ".......Q", ".......Q"]);
+  var MOM_PAT_DOWN = L(0, 4, ["SSSSSSS.", "SSSSSSSS", "......SS", "......SS", "......QQ", ".......Q", ".......Q"]);
+
+  /* --- 小救護車（弟弟手上） --- */
+  var AMBULANCE = [
+    "......BR....",
+    ".WWWWWWWWW..",
+    ".WWWRWWWWCCW",
+    ".WWRRRWWWCCW",
+    ".WWWRWWWWWWW",
+    ".RRRRRRRRRRR",
+    ".WWWWWWWWWWW",
+    "..KK....KK.."
+  ];
+
+  /* --- 哥哥的小機器人（參考圖二） --- */
+  var ROBOT = [
+    "..Y............Y..",
+    "...Y..........Y...",
+    "....Y...RR...Y....",
+    ".....WBRRRRBW.....",
+    ".....BBBRRBBB.....",
+    ".....BDDDDDDB.....",
+    ".....BGDDDDGB.....",
+    ".....BWWWWWWB.....",
+    "......WWWWWW......",
+    ".......GGGG.......",
+    ".GRRRDDDDDDDDRRRG.",
+    "..RRRDYYTTYYDRRR..",
+    "..WW.DYTttTYD.WW..",
+    "..RR.DYYTTYYD.RR..",
+    "..DD.DWWWWWWD.DD..",
+    ".GG..DBBBBBBD..GG.",
+    ".....WWW..WWW.....",
+    ".....WWW..WWW.....",
+    ".....WWW..WWW.....",
+    "....BBBB..BBBB...."
+  ];
+  var ROBOT_PAL = { Y: "#f5c23c", B: "#3a6fd8" };
+
+  /* --- 弟弟大禮物：救護車機器人（參考圖三） --- */
+  var AMBUBOT = [
+    "............RRBB..............",
+    ".WWWWWWWWWWWWWWWWWWW..........",
+    ".WWWWWWRRWWWWWWWWWWWW.........",
+    ".WWWWWWRRWWWWWWBBWBBWW..mKKKK.",
+    ".WWWWRRRRRRWWWWBKWBKWWmmK.....",
+    ".WWWWRRRRRRWWWWBBWBBWW..mKKKK.",
+    ".WWWWWWRRWWWWWWWWWWWWW........",
+    ".WWWWWWRRWWWWWWWWWWWWW..mKKKK.",
+    ".RRRRRRRRRRRRRRRRRRRRRmmK.....",
+    ".WWWWWWWWWWWWWWWWWWWWW..mKKKK.",
+    ".gggggggggggggggggggggg.......",
+    "...KKKK..........KKKK.........",
+    "..KKmmKK........KKmmKK........",
+    "...KKKK..........KKKK.........",
+    "....MMMM..........MMMM........",
+    "....MWMM..........MWMM........",
+    "....MMMM..........MMMM........",
+    "..mmmmmmmm......mmmmmmmm......",
+    "..KKKKKKKK......KKKKKKKK......"
+  ];
+  var AMBUBOT_PAL = { B: "#5aa2e8", m: "#5d626c", K: "#3d4049", W: "#fffdf8" };
+
+  /* --- 哥哥大禮物：超級機器人（紅黃綠配色，原創造型） --- */
+  var SUPERBOT = [
+    ".........w........w.........",
+    ".........w.YYYYYY.w.........",
+    ".........wYYYYYYYYw.........",
+    ".........yYEEYYEEYy.........",
+    "..........YYYYYYYY..........",
+    "...YYYY.RRRRRRRRRRRR.YYYY...",
+    "..YYYYYYRGGGGRRGGGGRYYYYYY..",
+    "..YYYYYYRGGGGRRGGGGRYYYYYY..",
+    "..MMMM..RGGGGRRGGGGR..MMMM..",
+    "..mmmm..RRGGGRRGGGRR..mmmm..",
+    "..MMMM..RRRRRRRRRRRR..MMMM..",
+    "..mmmm...RNRRNNRRNR...mmmm..",
+    "..MMMM...RRRRRRRRRR...MMMM..",
+    ".MMMMMM...LLLLLLLL...MMMMMM.",
+    ".MmmmmM..LLlLLLLlLL..MmmmmM.",
+    ".MMMMMM.TTLLLLLLLLTT.MMMMMM.",
+    "......TTTTLLLmmLLLTTTT......",
+    "......TmTmTLLLLLLTmTmT......",
+    "......TTTTTTTTTTTTTTTT......"
+  ];
+  var SUPERBOT_PAL = {
+    w: "#f4f1e6", Y: "#f5c23c", y: "#c99a1a", E: "#3a2f3f", R: "#d8343c",
+    G: "#3fae5a", N: "#24325e", M: "#9aa0aa", m: "#666b76", L: "#cfe0ee", l: "#9fb7cc", T: "#3b3f47"
+  };
+
+  /* --- 堅果小禮物 --- */
+  var NUTS = [
+    { id: "raisin", name: "葡萄乾", rows: [".UUU.", "UuUUU", "UUUuU", ".UUU."], pal: { U: "#5b2c4f", u: "#83466f" } },
+    { id: "almond", name: "杏仁果", rows: ["..A..", ".AaA.", "AaAAA", "AAaAA", ".AAA."], pal: { A: "#b9773e", a: "#d9a066" } },
+    { id: "cashew", name: "腰果", rows: ["..ccc", ".cc..", "cc...", "cc...", ".cc..", "..ccc"], pal: { c: "#efd9a8" } },
+    { id: "walnut", name: "核桃", rows: [".NNNN.", "NnNNnN", "NNnnNN", "NnNNnN", ".NNNN."], pal: { N: "#a5713f", n: "#7a4f2b" } },
+    { id: "pumpkin", name: "南瓜子", rows: [".PP.", "PpPP", "PpPP", "PPPP", ".PP."], pal: { P: "#6fa64a", p: "#9cd070" } },
+    { id: "mango", name: "芒果乾", rows: ["mmmmm", "MMMMm", "MMMMm", "MMMMm", "MMMM."], pal: { M: "#f5a623", m: "#f8cd6a" } }
+  ];
+  var DISH = ["wwwwwwwwwwwwwwwwww", ".WWWWWWWWWWWWWWWW.", "..WWWWWWWWWWWWWW..", "....wwwwwwwwww...."];
+
+  /* --- 步驟圖示 --- */
+  var BACKPACK = [
+    "....HHH....", "...H...H...", "..BBBBBBB..", ".BBBByBBBB.", "BBBBBBBBBBB", "BBbbbbbbbBB",
+    "BBPyPPPnPBB", "BBPPrPPPPBB", "BBPPPPgPyBB", "BBPnPPPPrBB", "BBPPPPPPPBB", ".BBBBBBBBB."
+  ];
+  var ICONS = {
+    // 弟弟尿布：褲型尿布，皺褶鬆緊腰圍、黃藍紅彩色小圓點、中間淡黃色尿濕顯示線
+    diaper: { rows: [
+      "wWwWwWwWwWwWwW", "WwWwWwWwWwWwWw", "WWWWWWWWWWWWWW", "WyWWWbWWWWWWcW", "WWWWWWWWWrrWWW",
+      "WWbbWWiWWrrWWW", "WWbbWWiWWWWWyW", "wWWWWWiWWWWWWw", ".wWWWWWWWWWWw.", "..wwWWWWWWww..", "....WWWWWW...."
+    ], pal: { W: "#fffdf8", w: "#dfe3ea", y: "#f5c23c", b: "#5b8fd8", r: "#e2453c", c: "#a9c4ef", i: "#f3dc7a" } },
+    // 哥哥內褲：淺藍布面、寶藍色褲頭與褲口滾邊，中間一小塊藍紅黃的卡通印花（簡化色塊）
+    briefs: { rows: [
+      "EEEEEEEEEEEEEE", "LLLLLLLLLLLLLL", "LLLLnwLrrLLLLL", "TLLLnnLyrLLLLT", "TTLLLLLrrLLLTT",
+      ".TTLLLLLLLLTT.", "..TTLLLLLLTT..", "...TTLLLLTT...", "....TTTTTT...."
+    ], pal: { E: "#2f5fd0", L: "#bfe1f5", T: "#2f5fd0", n: "#3a6fd8", w: "#ffffff", r: "#e2453c", y: "#f5c23c" } },
+    // 連帽拉鍊外套：帽子 h 內裡、拉鍊 Z、帽繩 d、胸前小圖案 w、口袋與袖口 j（顏色依孩子不同）
+    jacket: { rows: [
+      "....JJJJJJ....", "...JJhhhhJJ...", "...JhhhhhhJ...", "..JJhhhhhhJJ..", ".JJJJJhhJJJJJ.",
+      "JJJJJdZZdJJJJJ", "JJJJJdZZdwwJJJ", "JJjJJJZZJwwjJJ", "JJjJJJZZJJJjJJ", "JJjJjjZZjjJjJJ",
+      "JJjJJjZZjJJjJJ", "JJjJJJZZJJJjJJ", "jjjJJJZZJJJjjj", "...jjjZZjjj..."
+    ] },
+    // 左：襪子；右：魔鬼氈童鞋側面（鞋跟拉環 T、內裡 I、鞋面 U/u、魔鬼氈 V、側邊線條 X、鞋底 x/O/o），顏色依孩子不同
+    sockshoe: { scale: 0.8, rows: [
+      "WWWWW...............", "RRRRR...T...........", "WWWWW...TIIII.......", "RRRRR...UUUuVVVVu...",
+      "WWWWW...UUUuVVVVVVu.", "WWWWW...UXXUXXuuuUUu", "WWWWW...UUXXUXXUUUUU", "WWWWWW..xUUXXUXXUUUU",
+      "WWWWWWW.xOOOOOOOOOOO", ".WWWWWW..oooooooooo."
+    ] },
+    sockoff: { rows: [
+      "WWWWW..", "RRRRR..", "WWWWW..", "RRRRR..", "WWWWW..",
+      "WWWWW..", "WWWWWW.", "WWWWWWW", ".WWWWWW"
+    ] },
+    // 洗洗手：第一人稱看自己伸出的兩隻小手（手背朝上、大拇指朝內、袖口在下），手背上有泡沫和水珠，上方飄著肥皂泡泡
+    wash: { scale: 0.72, rows: [
+      ".........UU.....WU..",
+      "..WU....UWUU....UU..",
+      "..UU....UUUU........",
+      ".....U...UU..U......",
+      "....................",
+      "....................",
+      "....S..........S....",
+      "..S.S.S......S.S.S..",
+      "S.S.S.S......S.S.S.S",
+      "S.S.S.S......S.S.S.S",
+      "SSWWSSS.S..S.SSWWSSS",
+      "SSWUSDSSS..SSSDUWSSS",
+      "SSSSSSSS....SSSSSSSS",
+      "SSSSSSS......SSSSSSS",
+      ".SSSSS........SSSSS.",
+      ".CCCCC........CCCCC.",
+      ".CCCCC........CCCCC."
+    ], pal: { U: "#e6f4fd", W: "#ffffff", D: "#4fb3e8", C: "#9cc6ea" } },
+    // 書包：上方提把、前口袋、小刺繡點點（弟弟：工程車配色；哥哥：球類配色）
+    backpack_didi: { rows: BACKPACK, pal: { H: "#c9ab8c", B: "#d8c6b2", b: "#b9a690", P: "#e4d6c6", y: "#f2c94c", r: "#e8662c", g: "#5f9e5b", n: "#5b8fc8" } },
+    backpack_gege: { rows: BACKPACK, pal: { H: "#9fc2a6", B: "#b8ceb4", b: "#95b094", P: "#c9dbc5", y: "#8a5a3c", r: "#d97a3e", g: "#f4f4f0", n: "#8a5a3c" } },
+    // 弟弟水壺：奶油色蓋子、兩邊把手、透明壺身上的小熊印花
+    bottle_didi: { rows: [
+      "..LLLLLL..", "..LLlLLL..", "..LLLLLL..", "H.llllll.H", "H.CCCCCC.H", "HHCcCCCCHH",
+      "..CCCCcC..", "..CcCCCC..", "..CCCCCC..", "..CCCCcC..", "...CCCC..."
+    ], pal: { L: "#f3e9c2", l: "#dccf9c", C: "#f7f1e6", c: "#7a7066", H: "#f3e9c2" } },
+    // 哥哥水壺：奶茶色蓋子與底座、香檳色透明壺身、側邊提繩
+    bottle_gege: { rows: [
+      ".LLLLLL..", ".LLlLLL..", ".LLLLLLs.", ".CCCCCC.s", ".CwCCCC.s", ".CwCCCC.s",
+      ".CwCCCC.s", ".CCCCCC.s", ".CCCCCCs.", ".CCCCCC..", ".BBBBBB..", ".BBBBBB.."
+    ], pal: { L: "#cbbfab", l: "#a99c86", C: "#ddd1ba", w: "#f5f0e6", B: "#b9ab95", s: "#d6cbb8" } }
+  };
+  // 弟弟：灰藍麻花色帽T＋米黃胸前圖案；哥哥：深藍帽T＋白色胸前圖案
+  var JACKET_PAL = {
+    didi: { J: "#7a86a3", j: "#646f8a", h: "#97a2bb", Z: "#cdd0d9", d: "#a3abc1", w: "#efe0b0" },
+    gege: { J: "#2f3a5c", j: "#222a45", h: "#4d5d88", Z: "#9aa0aa", d: "#4a5679", w: "#f3ecda" }
+  };
+  // 弟弟：卡其色魔鬼氈鞋＋米白線條；哥哥：白色魔鬼氈鞋＋橘色線條、藍色內裡
+  var SHOE_PAL = {
+    didi: { U: "#d6c290", u: "#b39c66", V: "#e6d7ab", X: "#f6f1e2", x: "#8e8a7c", O: "#fffdf8", o: "#b7c2c4", T: "#8e8a7c", I: "#a68f5c" },
+    gege: { U: "#fffdf8", u: "#cfd5dd", V: "#ffffff", X: "#e8662c", x: "#2f6db5", O: "#fffdf8", o: "#b7c2c4", T: "#f1f1f1", I: "#3f78b8" }
+  };
+
+  var MISC = {
+    sun: [".....YY.....", ".Y...YY...Y.", "..Y......Y..", "....OOOO....", "...OOOOOO...", "YY.OOOOOO.YY", "YY.OOOOOO.YY", "...OOOOOO...", "....OOOO....", "..Y......Y..", ".Y...YY...Y.", ".....YY....."],
+    house: ["......RR......", ".....RRRR.....", "....RRRRRR....", "...RRRRRRRR...", "..RRRRRRRRRR..", ".RRRRRRRRRRRR.", "..WWWWWWWWWW..", "..WCCWWWWDDW..", "..WCCWWWWDDW..", "..WWWWWWWDDW..", "..WWWWWWWDDW..", "gggggggggggggg"],
+    gear: ["...KKK...", ".K.KKK.K.", "..KKKKK..", "KKKK.KKKK", "KKK...KKK", "KKKK.KKKK", "..KKKKK..", ".K.KKK.K.", "...KKK..."],
+    leaf: ["....kk....", ".gg.kk.gg.", "gggggggggg", ".g..gg..g."],
+    heart: [".HH.HH.", "HHHHHHH", "HHHHHHH", ".HHHHH.", "..HHH..", "...H..."],
+    check: ["........AA", ".......AAA", "AA....AAA.", "AAA..AAA..", ".AAAAAA...", "..AAAA....", "...AA....."],
+    star: ["..Y..", ".YYY.", "YYYYY", ".YYY.", "..Y.."]
+  };
+  var MISC_PAL = {
+    sun: { O: "#f7a531", Y: "#f5c23c" },
+    house: { R: "#e9584e", C: "#8fd3ef", D: "#b86b3a" },
+    gear: { K: "#6e6474" },
+    leaf: { g: "#5aae54", k: "#3d7d3a" },
+    heart: { H: "#ef6f8f" },
+    check: { A: "#4f9e4f" },
+    star: {}
+  };
+  function misc(name, scale) { return sprite(name, MISC[name], MISC_PAL[name], scale); }
+
+  function hero(kid, cheer) {
+    if (kid === "didi") return sprite("弟弟", DIDI, null, 1, [cheer ? DIDI_ARMS_UP : DIDI_ARMS_DOWN, cheer ? DIDI_CHEER : DIDI_SMILE]);
+    return sprite("哥哥", GEGE, null, 1, [cheer ? GEGE_ARMS_UP : GEGE_ARMS_DOWN, cheer ? GEGE_CHEER : GEGE_SMILE]);
+  }
+
+  /* ========== 遊戲資料 ========== */
+  var SCEN = {
+    out: {
+      title: "出門三步驟",
+      steps: {
+        didi: [{ label: "換尿布", icons: ["diaper"] }, { label: "穿外套", icons: ["jacket"] }, { label: "穿襪子鞋子", icons: ["sockshoe"] }],
+        gege: [{ label: "換內褲", icons: ["briefs"] }, { label: "穿外套", icons: ["jacket"] }, { label: "穿襪子鞋子", icons: ["sockshoe"] }]
+      }
+    },
+    back: {
+      title: "回家三步驟",
+      steps: {
+        didi: [{ label: "脫襪子", icons: ["sockoff"] }, { label: "洗洗手", icons: ["wash"] }, { label: "收書包", sub: "書包・水壺", icons: ["backpack_didi", "bottle_didi"] }],
+        gege: [{ label: "脫襪子", icons: ["sockoff"] }, { label: "洗洗手", icons: ["wash"] }, { label: "收書包", sub: "書包・水壺", icons: ["backpack_gege", "bottle_gege"] }]
+      }
+    }
+  };
+  var KIDS = ["didi", "gege"];
+  var NAMES = { didi: "弟弟", gege: "哥哥" };
+
+  /* ========== 音效（由程式即時產生） ========== */
+  var AC = null;
+  function audio() {
+    try {
+      if (!AC) {
+        // 使用者選擇：iPad 開了靜音模式也照樣播音樂和音效（iPadOS 17 以上的 Safari 才支援，舊版維持原樣）
+        try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C();
+      }
+      // iPad 鎖螢幕或切到別的 App 後，聲音會變成「暫停」或「被打斷」，兩種都要叫醒
+      if (AC.state !== "running" && AC.state !== "closed") {
+        var p = AC.resume(); if (p && p.catch) p.catch(function () {});
+      }
+      return AC;
+    } catch (e) { return null; }
+  }
+  function tone(freq, at, dur, type, vol, toFreq) {
+    var a = audio(); if (!a) return;
+    var t = a.currentTime + at;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, t);
+    if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  var SFX = {
+    step: function () {
+      tone(784, 0, 0.08); tone(1047, 0.08, 0.1);
+      tone(420, 0.2, 0.28, "triangle", 0.12, 900);      // 小小「耶～」
+      tone(900, 0.48, 0.18, "triangle", 0.09, 760);
+    },
+    small: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.14); }); tone(1047, 0.42, 0.3, "triangle", 0.08); },
+    done: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone(f, i * 0.08, 0.12, "triangle", 0.1); }); },
+    big: function () {
+      [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.15); });
+      [523, 659, 784, 1047].forEach(function (f) { tone(f, 0.8, 0.7, "triangle", 0.05); });
+    }
+  };
+  // iPad 的 Safari 只在「手指放開」時才允許開始出聲（剛按下的瞬間不算），
+  // 而進入情境的按鈕是一按下就反應，所以第一次常常沒聲音。
+  // 這裡在每次按下、放開、點擊時都檢查一次：聲音還沒開就喚醒，並播一小段無聲的聲音把喇叭打開。
+  function unlockAudio() {
+    var a = audio(); if (!a || a.state === "running") return;
+    try {
+      var s = a.createBufferSource();
+      s.buffer = a.createBuffer(1, 1, 22050);
+      s.connect(a.destination); s.start(0);
+    } catch (e) {}
+  }
+  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (ev) {
+    document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+  });
+
+  /* ========== 背景音樂（程式即時演奏，不用音檔） ========== */
+  // 出門：早晨、輕快的 4/4 進行曲；回家：傍晚、溫柔的 3/4 音樂盒搖籃曲。旋律皆為原創。
+  var SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function hz(n) {
+    var m = /^([A-G])(b|#)?(\d)$/.exec(n);
+    var s = SEMI[m[1]] + (m[2] === "b" ? -1 : m[2] === "#" ? 1 : 0);
+    return 440 * Math.pow(2, ((parseInt(m[3], 10) + 1) * 12 + s - 69) / 12);
+  }
+  // "C5 E5:2 -:1 | ..." → [{n, len}]，len 以拍格為單位，"-" 是休止
+  function parseLine(str) {
+    return str.split(/[\s|]+/).filter(Boolean).map(function (tok) {
+      var p = tok.split(":");
+      return { n: p[0] === "-" ? null : p[0], len: p[1] ? parseInt(p[1], 10) : 1 };
+    });
+  }
+  function voice(freq, when, dur, type, vol, dest, attack) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + (attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(dest);
+    o.start(when); o.stop(when + dur + 0.05);
+  }
+  var NOISE = null;
+  function hat(when, dest, vol) {
+    if (!NOISE) {
+      NOISE = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.1), AC.sampleRate);
+      var d = NOISE.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    var s = AC.createBufferSource(); s.buffer = NOISE;
+    var f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7000;
+    var g = AC.createGain();
+    g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+    s.connect(f); f.connect(g); g.connect(dest);
+    s.start(when); s.stop(when + 0.07);
+  }
+  function kick(when, dest, vol) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, when); o.frequency.exponentialRampToValueAtTime(50, when + 0.12);
+    g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.15);
+    o.connect(g); g.connect(dest);
+    o.start(when); o.stop(when + 0.18);
+  }
+  function playEvent(e, when, dest) {
+    if (e.k === "lead") { voice(e.f, when, e.d, "triangle", 0.075, dest); voice(e.f, when, e.d * 0.8, "square", 0.022, dest); }
+    else if (e.k === "bell") { voice(e.f, when, e.d, "sine", 0.09, dest, 0.005); voice(e.f * 2, when, e.d * 0.6, "sine", 0.025, dest, 0.005); }
+    else if (e.k === "bass") voice(e.f, when, e.d, "triangle", 0.09, dest);
+    else if (e.k === "pad") voice(e.f, when, e.d, "triangle", 0.03, dest, 0.03);
+    else if (e.k === "hat") hat(when, dest, 0.025);
+    else if (e.k === "kick") kick(when, dest, 0.12);
+  }
+  var TRACKS = {
+    morning: function () {
+      var E = 0.24, ev = [], t = 0;   // 每格 = 八分音符
+      parseLine("C5 E5 G5 E5 F5 A5 G5:2 | E5 G5 C6 G5 A5 G5 E5:2 | F5 F5 A5 F5 E5 E5 G5 E5 | D5 E5 F5 D5 G5:3 -:1 |" +
+                "C5 E5 G5 E5 F5 A5 G5:2 | E5 G5 C6 D6 E6 D6 C6:2 | A5 C6 A5 F5 G5 E5 D5 E5 | C5:2 G4:2 C5:3 -:1").forEach(function (x) {
+        if (x.n) ev.push({ t: t, k: "lead", f: hz(x.n), d: x.len * E * 0.9 });
+        t += x.len * E;
+      });
+      var roots = ["C3", "C3", "F3", "G3", "C3", "C3", "F3", "C3"], fifths = ["G3", "G3", "C4", "D4", "G3", "G3", "C4", "G3"];
+      for (var bar = 0; bar < 8; bar++) {
+        var b0 = bar * 8 * E;
+        for (var q = 0; q < 4; q++) ev.push({ t: b0 + q * 2 * E, k: "bass", f: hz(q % 2 ? fifths[bar] : roots[bar]), d: 0.2 });
+        ev.push({ t: b0, k: "kick" }); ev.push({ t: b0 + 4 * E, k: "kick" });
+        for (var h = 1; h < 8; h += 2) ev.push({ t: b0 + h * E, k: "hat" });
+      }
+      return { ev: ev, len: 64 * E, vol: 0.8 };
+    },
+    evening: function () {
+      var Q = 0.6, ev = [], t = 0;   // 每格 = 四分音符，3/4 拍
+      parseLine("A4 C5 F5 | E5:2 D5 | C5 D5 C5 | A4:3 | Bb4 D5 G5 | F5:2 E5 | C5 D5 E5 | F5:3 |" +
+                "A5 G5 F5 | E5:2 C5 | Bb4 D5 F5 | C5:3 | Bb4 A4 G4 | A4 C5 F5 | E5 D5 E5 | F5:3").forEach(function (x) {
+        if (x.n) ev.push({ t: t, k: "bell", f: hz(x.n), d: x.len * Q + 0.4 });
+        t += x.len * Q;
+      });
+      var CH = {
+        F: { r: "F2", t: ["A3", "C4"] }, C: { r: "C3", t: ["E3", "G3"] },
+        Bb: { r: "Bb2", t: ["D3", "F3"] }, Gm: { r: "G2", t: ["Bb3", "D4"] }
+      };
+      ["F", "C", "F", "F", "Gm", "F", "C", "F", "F", "C", "Bb", "F", "Gm", "F", "C", "F"].forEach(function (c, bar) {
+        var b0 = bar * 3 * Q, ch = CH[c];
+        ev.push({ t: b0, k: "bass", f: hz(ch.r), d: 1.2 });
+        [1, 2].forEach(function (beat) { ch.t.forEach(function (n) { ev.push({ t: b0 + beat * Q, k: "pad", f: hz(n), d: 0.5 }); }); });
+      });
+      return { ev: ev, len: 48 * Q, vol: 0.9 };
+    }
+  };
+  var Music = {
+    timer: null, base: 0, i: 0, ev: null, len: 0, out: null,
+    start: function (name) {
+      this.stop();
+      var a = audio(); if (!a) return;
+      var tr = TRACKS[name]();
+      tr.ev.sort(function (x, y) { return x.t - y.t; });
+      this.ev = tr.ev; this.len = tr.len; this.i = 0;
+      this.out = a.createGain(); this.out.gain.value = tr.vol; this.out.connect(a.destination);
+      this.base = a.currentTime + 0.15;
+      var self = this;
+      this.timer = setInterval(function () { self.pump(); }, 60);
+      this.pump();
+    },
+    pump: function () {
+      if (!AC || !this.ev) return;
+      var now = AC.currentTime;
+      // 從背景回來時若落後太多，從現在接著播，不一次補播一堆音
+      if (this.base + this.ev[this.i].t < now - 0.2) this.base = now + 0.1 - this.ev[this.i].t;
+      while (this.base + this.ev[this.i].t < now + 0.3) {
+        var e = this.ev[this.i];
+        try { playEvent(e, this.base + e.t, this.out); } catch (err) {}
+        this.i++;
+        if (this.i >= this.ev.length) { this.i = 0; this.base += this.len; }
+      }
+    },
+    stop: function () {
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      if (this.out) {
+        var o = this.out;
+        try { o.gain.setTargetAtTime(0, AC.currentTime, 0.05); } catch (e) {}
+        setTimeout(function () { try { o.disconnect(); } catch (e) {} }, 400);
+      }
+      this.out = null; this.ev = null;
+    }
+  };
+
+  /* ========== 遊戲中保持螢幕亮著 ========== */
+  var wakeLock = null;
+  function keepAwake() {
+    try {
+      if (wakeLock || !("wakeLock" in navigator)) return;
+      navigator.wakeLock.request("screen").then(function (l) {
+        wakeLock = l;
+        l.addEventListener("release", function () { wakeLock = null; });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function allowSleep() {
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  }
+
+  /* ========== 設定（只存在這台裝置） ========== */
+  var KEY = "outhome.seconds";
+  var MIN_SEC = 10, MAX_SEC = 1800;
+  var seconds = 300;
+  try { var saved = parseInt(localStorage.getItem(KEY), 10); if (saved >= MIN_SEC && saved <= MAX_SEC) seconds = saved; } catch (e) {}
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function showSetting() {
+    document.getElementById("setting-read").textContent = fmt(seconds);
+    document.getElementById("sec-read").innerHTML = "<b>" + Math.floor(seconds / 60) + "</b> 分 <b>" + String(seconds % 60).padStart(2, "0") + "</b> 秒";
+  }
+  function adjust(d) {
+    seconds = Math.min(MAX_SEC, Math.max(MIN_SEC, seconds + d));
+    try { localStorage.setItem(KEY, String(seconds)); } catch (e) {}
+    showSetting();
+  }
+
+  /* ========== 遊戲狀態 ========== */
+  var state = null;   // { scen, total, deadline, timeUp, finishedAll, kids:{didi:{done:[], finished, big, nut}} }
+  var timerId = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function buildKid(kid, scen) {
+    var root = $("kid-" + kid);
+    root.innerHTML = "";
+    var head = document.createElement("div"); head.className = "kid-head";
+    head.innerHTML = '<span class="kid-name">' + NAMES[kid] + '</span><span class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span>';
+    var stage = document.createElement("div"); stage.className = "stage";
+    var small = document.createElement("div"); small.className = "slot small"; small.hidden = true;
+    var heroBox = document.createElement("div"); heroBox.className = "hero";
+    var n = hero(kid, false); n.classList.add("pose-normal"); n.style.setProperty("--s", 1.2);
+    var c = hero(kid, true); c.classList.add("pose-cheer"); c.style.setProperty("--s", 1.2);
+    heroBox.appendChild(n); heroBox.appendChild(c);
+    var big = document.createElement("div"); big.className = "slot big"; big.hidden = true;
+    stage.appendChild(small); stage.appendChild(heroBox); stage.appendChild(big);
+
+    var steps = document.createElement("div"); steps.className = "steps";
+    SCEN[scen].steps[kid].forEach(function (st, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "step chunky";
+      b.setAttribute("aria-label", NAMES[kid] + " 第 " + (i + 1) + " 步：" + st.label);
+      var num = document.createElement("span"); num.className = "num"; num.textContent = i + 1;
+      var icons = document.createElement("span"); icons.className = "icons";
+      st.icons.forEach(function (ic) {
+        var def = ICONS[ic];
+        var pal = ic === "jacket" ? JACKET_PAL[kid] : ic === "sockshoe" ? SHOE_PAL[kid] : def.pal;
+        var sc = st.icons.length > 1 ? 0.68 : (def.scale || 0.92);
+        icons.appendChild(sprite(ic, def.rows, pal, sc));
+      });
+      var lbl = document.createElement("span"); lbl.textContent = st.label;
+      var chk = misc("check", 0.55); chk.classList.add("check");
+      b.appendChild(num); b.appendChild(icons); b.appendChild(lbl);
+      if (st.sub) { var sub = document.createElement("span"); sub.className = "sub"; sub.textContent = st.sub; b.appendChild(sub); }
+      b.appendChild(chk);
+      bindTap(b, function () { doStep(kid, i); });
+      steps.appendChild(b);
+    });
+
+    root.appendChild(head); root.appendChild(stage); root.appendChild(steps);
+    return { root: root, stage: stage, hero: heroBox, small: small, big: big, steps: steps, pips: head.querySelectorAll(".pip") };
+  }
+
+  // 手指一碰就反應（兩個孩子同時按也可以）；鍵盤操作走 click。
+  function bindTap(el, fn) {
+    el.addEventListener("pointerdown", function (e) {
+      if (e.button > 0) return;
+      el._tapped = true;
+      el.classList.add("pressing");
+      fn();
+    });
+    var up = function () { el.classList.remove("pressing"); };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("pointerleave", up);
+    el.addEventListener("click", function () { if (el._tapped) { el._tapped = false; return; } fn(); });
+  }
+
+  var view = {};
+  var gameSeq = 0;
+
+  function enter(scen, restore) {
+    stopTimer();
+    var total = restore ? restore.total : seconds;
+    state = {
+      id: ++gameSeq,
+      scen: scen, total: total,
+      deadline: Date.now() + (restore ? restore.remaining : total) * 1000,
+      timeUp: false,
+      kids: { didi: { done: [false, false, false] }, gege: { done: [false, false, false] } }
+    };
+    $("play").className = "screen scen-" + scen;
+    $("scen-title").textContent = SCEN[scen].title;
+    KIDS.forEach(function (k) { view[k] = buildKid(k, scen); });
+    $("tomato").classList.remove("over");
+    $("status").className = "status"; $("status").textContent = "倒數中";
+    $("home").hidden = true; $("play").hidden = false;
+    Music.start(scen === "out" ? "morning" : "evening");
+    keepAwake();
+    if (restore) {
+      KIDS.forEach(function (k) {
+        var r = restore.kids[k];
+        r.done.forEach(function (d, i) { if (d) markDone(k, i); });
+        state.kids[k].done = r.done.slice();
+        var cnt = r.done.filter(Boolean).length;
+        if (cnt >= 2) giveSmall(k, r.nut, true);
+        if (cnt === 3) { state.kids[k].finished = true; if (r.big) { state.kids[k].big = true; giveBig(k, true); } }
+      });
+      if (restore.remaining <= 0) state.timeUp = true;
+    }
+    tick();
+    if (!allFinished()) timerId = setInterval(tick, 200);
+    else finishAll();
+  }
+
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+  /* 番茄鐘數字：自己畫的 5×7 像素數字，不靠網路字型，4 等數字都清楚 */
+  var GLYPH = {
+    "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+    "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+    "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
+    "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+    "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    "6": ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
+    "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+    "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+    "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
+    ":": [".....", ".....", "..#..", ".....", "..#..", ".....", "....."]   // 正方形小點點（和數字筆畫一樣粗），左右多留空
+  };
+  var clockText = "";
+  function setClock(text) {
+    if (text === clockText) return;
+    clockText = text;
+    var rows = ["", "", "", "", "", "", ""];
+    text.split("").forEach(function (ch, idx) {
+      var g = GLYPH[ch]; if (!g) return;
+      for (var r = 0; r < 7; r++) rows[r] += (idx ? "." : "") + g[r].replace(/#/g, "K");
+    });
+    var c = toCanvas(rows, null, true);
+    // 每個數字固定 5 格寬、整排固定置中：數字變動時位置完全不動（使用者要求，不做依筆畫的微調）
+    var box = $("clock");
+    box.innerHTML = "";
+    box.appendChild(c);
+    box.setAttribute("aria-label", "剩下 " + text);
+  }
+
+  function remaining() { return state ? Math.max(0, (state.deadline - Date.now()) / 1000) : 0; }
+
+  function tick() {
+    if (!state) return;
+    var r = remaining();
+    var p = state.total > 0 ? r / state.total : 0;
+    $("tomato").style.setProperty("--p", p.toFixed(4));
+    setClock(fmt(r));
+    if (r <= 0 && !state.timeUp) {
+      state.timeUp = true;
+    }
+    if (state.timeUp && !allFinished()) {
+      stopTimer();
+      $("tomato").classList.add("over");
+      setClock("0:00");
+      $("status").className = "status over";
+      $("status").textContent = "時間到！";
+    }
+  }
+
+  function allFinished() { return KIDS.every(function (k) { return state.kids[k].finished; }); }
+
+  function markDone(kid, i) {
+    var b = view[kid].steps.children[i];
+    b.classList.add("done");
+    b.setAttribute("aria-pressed", "true");
+    view[kid].pips[i].classList.add("on");
+  }
+
+  function doStep(kid, i) {
+    if (!state) return;
+    var k = state.kids[kid];
+    if (k.done[i]) return;
+    k.done[i] = true;
+    markDone(kid, i);
+    cheer(kid);
+    SFX.step();
+    var count = k.done.filter(Boolean).length;
+    var id = state.id;
+    // 做完兩步：掉小禮物
+    if (count === 2) { setTimeout(function () { if (state && state.id === id) giveSmall(kid); }, 750); }
+    // 三步都做完：彩帶；在時間內完成，大禮物和彩帶一起出現
+    if (count === 3) {
+      k.finished = true;
+      var inTime = remaining() > 0 && !state.timeUp;
+      if (inTime) k.big = true;
+      setTimeout(function () { if (state && state.id === id) celebrate(kid, inTime); }, 1500);
+      if (allFinished()) finishAll();
+    }
+  }
+
+  function celebrate(kid, withBig) {
+    confetti(view[kid].stage);
+    if (withBig) giveBig(kid); else SFX.done();
+  }
+
+  function finishAll() {
+    stopTimer();
+    var anyBig = KIDS.some(function (k) { return state.kids[k].big; });
+    $("status").className = "status win";
+    $("status").textContent = "全部完成！";
+    if (!anyBig && state.timeUp) { $("tomato").classList.add("over"); }
+  }
+
+  function cheer(kid) {
+    var h = view[kid].hero;
+    h.classList.remove("cheer"); void h.offsetWidth; h.classList.add("cheer");
+    var old = h.querySelector(".bubble"); if (old) old.remove();
+    var bub = document.createElement("span"); bub.className = "bubble";
+    bub.textContent = ["耶！", "好棒！", "耶耶！"][Math.floor(Math.random() * 3)];
+    h.appendChild(bub);
+    sparks(view[kid].stage, h);
+    clearTimeout(h._t);
+    h._t = setTimeout(function () { h.classList.remove("cheer"); bub.remove(); }, 1500);
+  }
+
+  function sparks(stage, near) {
+    var sr = stage.getBoundingClientRect(), hr = near.getBoundingClientRect();
+    var cx = hr.left - sr.left + hr.width / 2, cy = hr.top - sr.top + hr.height * 0.3;
+    for (var i = 0; i < 6; i++) {
+      var s = misc("star", 0.8); s.classList.add("spark");
+      var ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+      s.style.left = cx + "px"; s.style.top = cy + "px";
+      s.style.setProperty("--dx", Math.cos(ang) * 70 + "px");
+      s.style.setProperty("--dy", Math.sin(ang) * 60 + "px");
+      stage.appendChild(s);
+      setTimeout(s.remove.bind(s), 800);
+    }
+  }
+
+  function confetti(stage) {
+    var colors = ["#e9584e", "#f5c23c", "#5aa2e8", "#7cc97a", "#ef6f8f", "#fffdf8"];
+    var w = stage.clientWidth;
+    for (var i = 0; i < 26; i++) {
+      var d = document.createElement("i"); d.className = "confetti";
+      d.style.left = Math.random() * w + "px";
+      d.style.background = colors[i % colors.length];
+      d.style.animationDelay = Math.random() * 0.6 + "s";
+      stage.appendChild(d);
+      setTimeout(d.remove.bind(d), 3200);
+    }
+  }
+
+  function fillSlot(slot, art, caption, isBig, quiet) {
+    slot.innerHTML = "";
+    var box = document.createElement("div"); box.className = "gift-art";
+    box.appendChild(art);
+    var cap = document.createElement("span"); cap.className = "cap" + (isBig ? " bigcap" : "");
+    var tag = document.createElement("small"); tag.textContent = isBig ? "大禮物" : "小禮物";
+    cap.appendChild(tag); cap.appendChild(document.createTextNode(caption));
+    slot.appendChild(box); slot.appendChild(cap);
+    slot.hidden = false;
+    if (!quiet) { slot.classList.remove("drop"); void slot.offsetWidth; slot.classList.add("drop"); }
+    return box;
+  }
+
+  function giveSmall(kid, nutId, quiet) {
+    if (!state) return;
+    var v = view[kid];
+    if (state.scen === "back") {
+      if (kid === "didi") {
+        // 掉在弟弟左邊，避免和右邊出現的媽媽重疊
+        fillSlot(v.small, sprite("小救護車", AMBULANCE, null, 1), "小救護車", false, quiet);
+      } else {
+        fillSlot(v.small, sprite("機器人", ROBOT, ROBOT_PAL, 0.85), "機器人", false, quiet);
+      }
+    } else {
+      var nut = NUTS.filter(function (x) { return x.id === nutId; })[0] || NUTS[Math.floor(Math.random() * NUTS.length)];
+      state.kids[kid].nut = nut.id;
+      var wrap = document.createElement("div");
+      var pile = document.createElement("div"); pile.className = "nuts";
+      for (var i = 0; i < 3; i++) pile.appendChild(sprite(nut.name, nut.rows, nut.pal, 0.8));
+      var dish = sprite("盤子", DISH, null, 0.9); dish.classList.add("dish");
+      wrap.appendChild(pile); wrap.appendChild(dish);
+      wrap.style.display = "flex"; wrap.style.flexDirection = "column"; wrap.style.alignItems = "center";
+      fillSlot(v.small, wrap, nut.name, false, quiet);
+    }
+    if (!quiet) SFX.small();
+  }
+
+  function giveBig(kid, quiet) {
+    if (!state) return;
+    var v = view[kid], art, caption;
+    if (state.scen === "out") {
+      if (kid === "didi") { art = sprite("救護車機器人", AMBUBOT, AMBUBOT_PAL, 0.8); caption = "救護車機器人"; }
+      else { art = sprite("超級機器人", SUPERBOT, SUPERBOT_PAL, 0.85); caption = "超級機器人"; }
+      fillSlot(v.big, art, caption, true, quiet);
+    } else {
+      momPat(kid, quiet);
+    }
+    if (!quiet) SFX.big();
+  }
+
+  // 媽媽出現在孩子旁邊，一直摸頭，頭上有跳動的愛心
+  function momPat(kid, quiet) {
+    var v = view[kid];
+    var side = kid === "didi" ? "mom-right" : "mom-left";
+    clearTimeout(v.hero._t);
+    v.hero.classList.remove("cheer");
+    var bub = v.hero.querySelector(".bubble"); if (bub) bub.remove();
+    var wrap = document.createElement("div"); wrap.className = "momwrap";
+    if (quiet) wrap.style.animation = "none";
+    var flip = document.createElement("div"); flip.className = "momflip";
+    var a = sprite("媽媽", MOM, MOM_PAL, 1.6, [MOM_ARM_RIGHT, MOM_PAT_UP]); a.classList.add("pat-a");
+    var b = sprite("媽媽", MOM, MOM_PAL, 1.6, [MOM_ARM_RIGHT, MOM_PAT_DOWN]); b.classList.add("pat-b");
+    var heart = misc("heart", 1.6); heart.classList.add("bigheart");
+    var hearts = document.createElement("div"); hearts.className = "hearts";
+    hearts.appendChild(misc("heart", 0.8)); hearts.appendChild(misc("heart", 0.8));
+    flip.appendChild(a); flip.appendChild(b); flip.appendChild(heart); flip.appendChild(hearts);
+    var cap = document.createElement("span"); cap.className = "cap bigcap";
+    var tag = document.createElement("small"); tag.textContent = "大禮物";
+    cap.appendChild(tag); cap.appendChild(document.createTextNode("媽媽摸摸頭"));
+    wrap.appendChild(flip); wrap.appendChild(cap);
+    v.hero.appendChild(wrap);
+    v.hero.classList.add(side);
+    v.stage.classList.add("has-mom");
+  }
+
+  function goHome() {
+    stopTimer();
+    Music.stop();
+    allowSleep();
+    state = null;
+    $("play").hidden = true; $("home").hidden = false;
+  }
+
+  /* ========== 主畫面元素 ========== */
+  function initStatic() {
+    $("icon-out").appendChild(misc("sun", 0.7));
+    $("icon-back").appendChild(misc("house", 0.7));
+    $("icon-gear").appendChild(misc("gear", 0.4));
+    $("icon-house").appendChild(misc("house", 0.36));
+    $("leaf").appendChild(misc("leaf", 0.75));
+    $("home-didi").insertBefore(hero("didi", false), $("home-didi").firstChild);
+    $("home-gege").insertBefore(hero("gege", false), $("home-gege").firstChild);
+    // 檢查所有像素圖的列寬
+    NUTS.forEach(function (n) { checkRows(n.name, n.rows); });
+    Object.keys(ICONS).forEach(function (k) { checkRows(k, ICONS[k].rows); });
+
+    bindTap($("go-out"), function () { enter("out"); });
+    bindTap($("go-back"), function () { enter("back"); });
+    $("back-home").addEventListener("click", goHome);
+    $("open-settings").addEventListener("click", function () { showSetting(); $("settings").hidden = false; $("close-settings").focus(); });
+    $("close-settings").addEventListener("click", function () { $("settings").hidden = true; });
+    $("settings").addEventListener("click", function (e) { if (e.target === $("settings")) $("settings").hidden = true; });
+    [["adj-m60", -60], ["adj-m10", -10], ["adj-p10", 10], ["adj-p60", 60]].forEach(function (p) {
+      $(p[0]).addEventListener("click", function () { adjust(p[1]); });
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") $("settings").hidden = true; });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) { tick(); if (state) { keepAwake(); if (AC) audio(); } }
+    });
+    showSetting();
+  }
+
+  /* ========== 發布更新時保留進行中的遊戲 ========== */
+  function snapshot() {
+    if (!state) return { view: "home" };
+    return {
+      view: "play", scen: state.scen, total: state.total, remaining: remaining(),
+      kids: {
+        didi: { done: state.kids.didi.done.slice(), finished: !!state.kids.didi.finished, big: !!state.kids.didi.big, nut: state.kids.didi.nut },
+        gege: { done: state.kids.gege.done.slice(), finished: !!state.kids.gege.finished, big: !!state.kids.gege.big, nut: state.kids.gege.nut }
+      }
+    };
+  }
+
+  function start(data) {
+    initStatic();
+    if (data && data.view === "play" && SCEN[data.scen]) enter(data.scen, data);
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) { try { hot.snapshot(snapshot); } catch (e) {} }
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+
+  window.__outhome = { state: function () { return state; }, enter: enter, doStep: doStep, goHome: goHome, setSeconds: function (s) { seconds = s; showSetting(); } };
+})();
+</script>
+
+</body>
+</html>
